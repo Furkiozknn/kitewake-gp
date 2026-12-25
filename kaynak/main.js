@@ -40,7 +40,7 @@ function perf(ms) { if (ms > 250 || skip-- > 0) return; fl.push(ms); if (fl.leng
 function garage() { G.mode = 'garage'; G.phase = ''; G.paused = false; suspend(false); music(0); quiet(); clearFx(); releaseAll(); show('garage'); card(); stand.visible = true; gt = 0; big(''); }
 function race() { G.mode = 'race'; G.paused = false; suspend(false); clearFx(); releaseAll(); stand.visible = false; views.forEach(v => { v.M.u.uHit.value = v.M.u.uShield.value = 0; v.st.saw = 0; }); game.setup(save.bike, save.diff); G.phase = 'count'; G.auto = false; cnt = 0; acc = 0; endT = 0; camX = G.player.x; camH = 0; show('race'); resetHud(); music(0); U.uFlash.value = 0; G.shake = 0; G.newBest = false; for (const b of G.bikes) { b.wrapped = 0; } }
 function pause() { if (UI.screen !== 'race' || G.paused || G.phase === 'done') return; G.paused = true; releaseAll(); show('paused'); suspend(true); }
-function resume() { if (!G.paused) return; G.paused = false; show('race'); suspend(false); }
+function resume() { if (!G.paused) return; G.paused = false; show('race'); layout(); suspend(false); }
 function finish() { // the others really finish their race, just faster than we can see
   let n = 0; while (G.finN < 6 && n++ < 120 * 45) game.step(ST); G.ev.length = 0; for (const b of G.bikes) if (!b.fin) b.fin = G.time + (G.laps * L - b.d) / 120; game.rank(); const P = G.player, k = bkey(save.bike, save.diff), o = save.best[k]; G.newBest = !o || P.fin < o.t || P.rank < o.r; save.best[k] = o ? { r: Math.min(o.r, P.rank), t: Math.min(o.t, P.fin) } : { r: P.rank, t: P.fin }; save.seen = 1; writeSave(); music(0); quiet(); result(G.order.slice().sort((x, y) => x.fin - y.fin));
 }
