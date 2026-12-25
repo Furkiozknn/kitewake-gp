@@ -1,7 +1,7 @@
 import { G, clamp } from './core.js';
 
 // Keyboard, touch and gamepad fill one state; the race reads it once per physics step.
-export const I = { steer: 0, touch: matchMedia('(pointer: coarse)').matches, full: 0 }; const K = {}, act = {}, held = {}; let padId = null, px = 0, py = 0, tx = 0, ty = 0, qHook = false, qSaw = false, gpb = [];
+export const I = { steer: 0, touch: matchMedia('(pointer: coarse)').matches, full: 0 }; const K = {}, act = {}, held = {}; let padId = null, px = 0, py = 0, tx = 0, ty = 0, qHook = false, qSaw = false, gpb = [], gpn = 0;
 export const onAct = (n, f) => { act[n] = f; }; const go = (n, a) => act[n] && act[n](a), el = i => document.getElementById(i);
 const KEYS = { KeyA: 'l', ArrowLeft: 'l', KeyD: 'r', ArrowRight: 'r', KeyQ: 'q', KeyE: 'e', KeyS: 'b', ArrowDown: 'b', ShiftLeft: 'n', ShiftRight: 'n', Space: 'f' }, ONCE = { KeyX: 'hook', KeyC: 'saw', Enter: 'enter', Escape: 'pause', KeyP: 'pause', KeyR: 'restart', KeyG: 'garage', KeyM: 'mute', KeyF: 'full' };
 export function releaseAll() { for (const k in K) K[k] = false; for (const k in held) { held[k] = null; const b = el(k); if (b) b.classList.remove('on'); } padId = null; tx = ty = 0; qHook = qSaw = false; const k = el('knob'); if (k) k.classList.remove('on'); }
@@ -17,7 +17,7 @@ export function initInput() {
 }
 function press(n) { if (G.mode === 'garage') { go('test', n); return; } if (n === 'hook') qHook = true; else qSaw = true; }
 const curve = v => Math.sign(v) * Math.pow(Math.min(1, Math.abs(v)), 1.3);
-export function pollPad() { let gp = null; if (navigator.getGamepads) try { for (const g of navigator.getGamepads()) if (g && g.connected && g.mapping === 'standard') { gp = g; break; } } catch (e) { /* blocked in a frame */ } I.gp = gp; if (!gp) return; const B = i => gp.buttons[i] && gp.buttons[i].value > .35; [[2, 'hook'], [1, 'saw'], [9, 'pause'], [0, 'gpA'], [14, 'prev'], [15, 'next']].forEach(([i, a]) => { const q = !!B(i); if (q && !gpb[i]) { if (a === 'hook' || a === 'saw') press(a); else if (a === 'prev' || a === 'next') { if (G.mode === 'garage') go(a); } else go(a); } gpb[i] = q; }); }
+export function pollPad() { let gp = null; if (navigator.getGamepads) try { for (const g of navigator.getGamepads()) if (g && g.connected && g.mapping === 'standard') { gp = g; break; } } catch (e) { /* blocked in a frame */ } I.gp = gp; if (!gp) { gpn = 0; return; } let n = 0; for (const b of gp.buttons) if (b.value > .35) n++; if (n > gpn) go('pad'); gpn = n; const B = i => gp.buttons[i] && gp.buttons[i].value > .35; [[2, 'hook'], [1, 'saw'], [9, 'pause'], [0, 'gpA'], [14, 'prev'], [15, 'next']].forEach(([i, a]) => { const q = !!B(i); if (q && !gpb[i]) { if (a === 'hook' || a === 'saw') press(a); else if (a === 'prev' || a === 'next') { if (G.mode === 'garage') go(a); } else go(a); } gpb[i] = q; }); }
 // Called once per physics step for the player's bike.
 export function applyInput(b) {
   const c = b.in; let s = (K.r ? 1 : 0) - (K.l ? 1 : 0), br = K.b ? 1 : 0, l = !!K.q, r = !!K.e, bo = !!K.n || held.boost != null, f = !!K.f || held.fire != null; if (padId !== null) { s = curve(tx); br = Math.max(br, ty); if (tx < -1.12) l = true; if (tx > 1.12) r = true; }

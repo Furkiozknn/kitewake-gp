@@ -203,20 +203,24 @@ function startSynth() {
   } catch { fallback(); }
 }
 
+// The game holds the sound while it is paused or hidden; a click or key press must not bring it back.
+let hold = false;
+const wake = () => { if (hold) ctx.suspend().catch(() => {}); else if (vis()) ctx.resume().catch(() => {}); };
 export function unlock() {
   if (!ctx) {
     const AC = globalThis.AudioContext || globalThis.webkitAudioContext; if (!AC) return;
     ctx = new AC(); if (muted === null) muted = !!save.mute;
     buildGraph(); startSynth();
   }
-  if (ctx.state === 'suspended' && vis()) ctx.resume().catch(() => {});
+  if (hold || ctx.state !== 'running') wake();
 }
 export function audioReady() { return ready; }
 export function setMute(m) { muted = m === undefined ? !!save.mute : !!m; if (ctx && master) st(master.gain, muted ? 0 : .85, .01); }
-export function suspend(on) { if (ctx) { if (on && ctx.state === 'running') ctx.suspend().catch(() => {}); else if (!on && ctx.state === 'suspended' && vis()) ctx.resume().catch(() => {}); } }
+// Always asks, because ctx.state is still the old one right after a quick pause and resume.
+export function suspend(on) { hold = !!on; if (ctx) wake(); }
 
 export function sfx(name, vol = 1, pan = 0, rate = 1) {
-  if (!ready || !ctx || name[0] === '_') return;
+  if (!ready || !ctx || hold || name[0] === '_') return; // held sounds would all play at once on resume
   const ab = bufs[name]; if (!ab || vol <= .001) return;
   const now = ctx.currentTime;
   for (let i = voices.length - 1; i >= 0; i--) if (voices[i].end <= now) voices.splice(i, 1);
